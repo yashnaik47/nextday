@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Next Day Predictor — Enter a day, get a prediction (and tomorrow)</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#f43f5e;--muted:#9aa4b2}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#071024 0%,#0b1020 100%);color:#e6eef6}
+    .card{width:min(780px,94%);background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:26px;box-shadow:0 8px 30px rgba(2,6,23,0.7)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+    select,button{padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;font-size:15px}
+    button{cursor:pointer;background:linear-gradient(90deg,var(--accent),#fb7185);border:none;font-weight:600}
+    .output{margin-top:14px;padding:16px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.015),rgba(255,255,255,0.01));min-height:140px}
+    .line{opacity:0;transform:translateY(6px);transition:all .4s cubic-bezier(.2,.9,.3,1);margin:8px 0}
+    .line.show{opacity:1;transform:none}
+    .final{margin-top:12px;padding:12px;border-radius:8px;background:rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:space-between}
+    .tomorrow{font-weight:700;font-size:18px}
+    .small{font-size:13px;color:var(--muted)}
+    .footer{margin-top:10px;text-align:right;color:var(--muted);font-size:12px}
+    .sparkle{display:inline-block;width:10px;height:10px;border-radius:50%;background:linear-gradient(90deg,#fff,#ffd1d1);box-shadow:0 0 12px rgba(244,63,94,0.6)}
+    @media (max-width:520px){.controls{flex-direction:column} .final{flex-direction:column;gap:8px;align-items:flex-start}}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Next Day Predictor 🔮</h1>
+    <p class="lead">Pick any day. I'll do some highly scientific — and extremely silly — calculations, then reveal what tomorrow will be.</p>
+
+    <div class="controls">
+      <label for="day" class="small">Choose a day:</label>
+      <select id="day">
+        <option value="Sunday">Sunday</option>
+        <option value="Monday">Monday</option>
+        <option value="Tuesday">Tuesday</option>
+        <option value="Wednesday">Wednesday</option>
+        <option value="Thursday">Thursday</option>
+        <option value="Friday">Friday</option>
+        <option value="Saturday">Saturday</option>
+      </select>
+      <button id="predict">Predict Tomorrow</button>
+      <button id="surprise">Surprise me</button>
+    </div>
+
+    <div class="output" role="status" aria-live="polite">
+      <div id="steps">
+        <div class="line" id="step1"></div>
+        <div class="line" id="step2"></div>
+        <div class="line" id="step3"></div>
+      </div>
+
+      <div class="final" id="final" style="opacity:.9">
+        <div>
+          <div class="small">After carefully consulting the sacred coffee grounds...</div>
+          <div class="tomorrow" id="tomorrow">Pick a day and press "Predict Tomorrow"</div>
+        </div>
+        <div style="text-align:right">
+          <div class="small">Confidence level</div>
+          <div id="confidence">—</div>
+        </div>
+      </div>
+
+      <div class="footer">Powered by nonsense + 100% made-up math <span class="sparkle" aria-hidden="true"></span></div>
+    </div>
+  </div>
+
+<script>
+  const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const sillyReasons = [
+    "the alignment of your socks",
+    "a suspiciously loud pigeon",
+    "quantum impatience",
+    "the coffee-to-milk ratio",
+    "an algorithmic wink",
+    "the leftover pizza index",
+    "a horoscope typo"
+  ];
+  const sillyMetrics = [
+    () => Math.floor(Math.random()*100) + "% probability",
+    () => Math.floor(Math.random()*12) + "/12 cosmic points",
+    () => (Math.random()*10).toFixed(2) + " giggles",
+    () => Math.floor(Math.random()*3)+" weird vibes"
+  ];
+
+  function nextDay(dayName){
+    const idx = days.indexOf(dayName);
+    return days[(idx+1)%7];
+  }
+
+  function randomChoice(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function showLines(texts, delay=400){
+    texts.forEach((t,i)=>{
+      const el = document.getElementById('step'+(i+1));
+      setTimeout(()=>{
+        el.textContent = t;
+        el.classList.add('show');
+      }, delay*(i+1));
+    });
+  }
+
+  function clearLines(){
+    for(let i=1;i<=3;i++){ const el=document.getElementById('step'+i); el.classList.remove('show'); el.textContent=''; }
+  }
+
+  function predict(forDay){
+    clearLines();
+    document.getElementById('tomorrow').textContent = 'Crunching...';
+    document.getElementById('confidence').textContent = '—';
+
+    // assemble silly calculation texts
+    const reason = randomChoice(sillyReasons);
+    const metric = randomChoice(sillyMetrics)();
+    const joke = `I ran a ${Math.floor(Math.random()*999)+1}-line script that counted ${reason}.`;
+
+    showLines([`Step 1: Measuring ${reason}...`, `Step 2: Calculating ${metric}...`, `Step 3: Applying interpretive dance algorithm...`]);
+
+    // final reveal after the steps
+    setTimeout(()=>{
+      const tom = nextDay(forDay);
+      const confidenceScore = Math.floor(60 + Math.random()*40); // 60% - 99%
+      document.getElementById('tomorrow').innerHTML = `${tom} — <span class="small">(${joke})</span>`;
+      document.getElementById('confidence').textContent = confidenceScore + "%";
+      // little flourish: flash the last step
+      const last = document.getElementById('step3');
+      last.classList.add('show');
+    }, 1400);
+  }
+
+  document.getElementById('predict').addEventListener('click', ()=>{
+    const day = document.getElementById('day').value;
+    predict(day);
+  });
+
+  document.getElementById('surprise').addEventListener('click', ()=>{
+    const randomDay = randomChoice(days);
+    document.getElementById('day').value = randomDay;
+    predict(randomDay);
+  });
+
+  // Accessibility: press Enter when select is focused
+  document.getElementById('day').addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') document.getElementById('predict').click();
+  });
+
+  // small fun: show a playful default prediction after page load
+  window.addEventListener('load', ()=>{
+    setTimeout(()=>{
+      document.getElementById('day').value = 'Friday';
+      predict('Friday');
+    }, 300);
+  });
+</script>
+</body>
+</html>
